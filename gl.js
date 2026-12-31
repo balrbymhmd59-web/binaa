@@ -336,11 +336,16 @@ export class Renderer {
       for (const p of peers) {
         if (p.y < -900) continue;
         gl.uniform3f(this.uTint, p.c[0], p.c[1], p.c[2]);
-        gl.uniform3f(this.uOff, p.x - 0.3, p.y, p.z - 0.3);
-        gl.uniform1f(this.uScale, 0.6);
+        // legs + torso: two stacked cubes
+        gl.uniform1f(this.uScale, 0.62);
+        gl.uniform3f(this.uOff, p.x - 0.31, p.y, p.z - 0.31);
         gl.drawElements(gl.TRIANGLES, this.peerCount, gl.UNSIGNED_INT, 0);
-        gl.uniform3f(this.uOff, p.x - 0.22, p.y + 1.4, p.z - 0.22);
-        gl.uniform1f(this.uScale, 0.44);
+        gl.uniform3f(this.uOff, p.x - 0.31, p.y + 0.6, p.z - 0.31);
+        gl.drawElements(gl.TRIANGLES, this.peerCount, gl.UNSIGNED_INT, 0);
+        // head, slightly lighter
+        gl.uniform3f(this.uTint, Math.min(1, p.c[0] + 0.35), Math.min(1, p.c[1] + 0.35), Math.min(1, p.c[2] + 0.35));
+        gl.uniform1f(this.uScale, 0.5);
+        gl.uniform3f(this.uOff, p.x - 0.25, p.y + 1.24, p.z - 0.25);
         gl.drawElements(gl.TRIANGLES, this.peerCount, gl.UNSIGNED_INT, 0);
       }
       gl.uniform3f(this.uTint, 1, 1, 1);
