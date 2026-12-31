@@ -136,6 +136,13 @@ button.ghost{
 }
 button.ghost.danger{color:#a3321f;background:#fbeeea}
 button.link{background:none;color:#4b6b77;font-size:13px;padding:10px;text-decoration:underline}
+.nameRow{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:14px;color:#31505c}
+.nameRow span{flex:0 0 auto}
+.nameRow input{
+  flex:1;font:inherit;font-size:15px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+  background:#fff;color:var(--ink);text-align:right;min-width:0;
+}
+.nameRow input:focus{outline:2px solid var(--green);outline-offset:1px}
 .hint{display:grid;gap:7px;margin:6px 0 10px;font-size:13px;color:#3d5b66;text-align:right}
 .hint b{color:var(--ink)}
 .meta{margin:10px 0 2px;font-size:12px;color:#5d7b85;line-height:1.7}
