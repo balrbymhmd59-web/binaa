@@ -59,7 +59,7 @@ export class Net {
         this.onEdit(m.i, m.b, true);
       } else if (m.t === 'p') {
         const p = this.peers.get(m.id) || { name: 'لاعب' };
-        p.x = m.x; p.y = m.y; p.z = m.z; p.r = m.r;
+        p.x = m.x; p.y = m.y; p.z = m.z; p.r = m.r; p.seen = Date.now();
         this.peers.set(m.id, p);
         this.onPeers(this.peers);
       } else if (m.t === 'n') {
@@ -80,6 +80,11 @@ export class Net {
   send(obj) {
     if (!this.ws || this.ws.readyState !== 1) return;
     try { this.ws.send(JSON.stringify(obj)); } catch (e) {}
+  }
+
+  setName(name) {
+    this.name = name;
+    this.send({ t: 'n', name });
   }
 
   sendEdit(i, b) { this.send({ t: 'e', i, b }); }
