@@ -1,8 +1,8 @@
 // main.js — بِنّاء: game loop, player, input, UI
-import { World, buildAtlas, BLOCKS, HOTBAR, WX, WY, WZ, CS, CX, CZ, AIR, GRID } from './world.js';
-import { meshChunk } from './mesh.js';
-import { Renderer } from './gl.js';
-import { Net, SERVER_URL, ROOM, WORLD_SEED } from './net.js';
+import { World, buildAtlas, BLOCKS, HOTBAR, WX, WY, WZ, CS, CX, CZ, AIR, GRID } from './world.js?v=20261231233532';
+import { meshChunk } from './mesh.js?v=20261231233532';
+import { Renderer } from './gl.js?v=20261231233532';
+import { Net, SERVER_URL, ROOM, WORLD_SEED } from './net.js?v=20261231233532';
 
 const SAVE_KEY = 'binaa.save.v1';
 
