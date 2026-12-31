@@ -392,6 +392,12 @@ function idxToXYZ(i) {
   return [x, y, z];
 }
 
+function playerName() {
+  let n = '';
+  try { n = localStorage.getItem('binaa.name') || ''; } catch (e) {}
+  return (n || 'لاعب').slice(0, 12);
+}
+
 function setupNet() {
   net = new Net({
     url: SERVER_URL, room: ROOM,
@@ -402,11 +408,16 @@ function setupNet() {
     onPeers: (peers) => {
       netPeers = [];
       let k = 0;
+      const now = Date.now();
       for (const [, p] of peers) {
+        if (!p.seen || now - p.seen > 15000) continue;   // ignore stale connections
         netPeers.push({ x: p.x, y: p.y, z: p.z, name: p.name || 'لاعب', c: PEER_COLORS[k++ % PEER_COLORS.length] });
       }
       const st = $('statusText');
-      if (peers.size > 0 && st) st.textContent = BLOCKS[sel].name + ' · ' + (peers.size + 1) + ' لاعبين';
+      let live = 0;
+      const t = Date.now();
+      for (const [, p] of peers) if (p.seen && t - p.seen <= 15000) live++;
+      if (st) st.textContent = BLOCKS[sel].name + (live > 0 ? ' · ' + (live + 1) + ' لاعبين' : '');
     },
     onStatus: (s) => {
       const chip = $('status');
@@ -415,7 +426,7 @@ function setupNet() {
       if (s === 'offline') $('statusText').textContent = 'لوحدك';
     },
   });
-  net.connect(localStorage.getItem('binaa.name') || 'لاعب');
+  net.connect(playerName());
   setInterval(() => { if (net && net.ready) net.sendPos(player.x, player.y, player.z, player.yaw); }, 400);
 }
 
@@ -503,6 +514,12 @@ function frame(now) {
 
 /* ---------------- boot ---------------- */
 function startPlaying() {
+  const inp = $('nameInput');
+  if (inp) {
+    const n = (inp.value || '').trim().slice(0, 12);
+    if (n) { try { localStorage.setItem('binaa.name', n); } catch (e) {} }
+    if (net) net.setName(n || playerName());
+  }
   playing = true;
   $('start').classList.add('hidden');
   $('menu').classList.add('hidden');
@@ -534,6 +551,10 @@ function init() {
   buildWorld(seed, saved);
   buildHotbar();
   $('statusText').textContent = BLOCKS[sel].name;
+  const nameInp = $('nameInput');
+  if (nameInp) {
+    try { nameInp.value = localStorage.getItem('binaa.name') || ''; } catch (e) {}
+  }
 
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
