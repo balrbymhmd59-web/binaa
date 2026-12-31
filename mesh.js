@@ -1,5 +1,5 @@
 // mesh.js — turn voxels into chunk meshes (face culling + ambient occlusion)
-import { AIR, BLOCKS, CS, GRID, WX, WZ, isSolid, isSeeThrough } from './world.js';
+import { AIR, BLOCKS, CS, GRID, WX, WZ, isSolid, isSeeThrough } from './world.js?v=20261231233532';
 
 // vertex order is counter-clockwise seen from outside (outward normal via cross product)
 const FACES = [
