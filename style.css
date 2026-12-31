@@ -76,8 +76,8 @@ html,body{
   box-shadow:0 3px 10px rgba(15,42,51,.2);transition:transform .07s;
 }
 .round:active{transform:scale(.93)}
-.round.big{width:66px;height:66px;font-size:26px}
-.round.mid{width:52px;height:52px;font-size:22px;grid-column:2}
+.round.big{width:68px;height:68px;font-size:17px;font-weight:700}
+.round.mid{width:54px;height:54px;font-size:15px;font-weight:700;grid-column:2}
 .round.break{background:rgba(226,161,42,.95)}
 .round.place{background:rgba(47,143,78,.95);color:#fff}
 .round.selected{outline:3px solid #fff;outline-offset:-4px}
