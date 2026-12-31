@@ -605,6 +605,8 @@ window.__binaa = {
   get sel() { return sel; },
   get fps() { return fps; },
   get renderer() { return renderer; },
+  get net() { return net; },
+  get peers() { return netPeers; },
   stats() {
     let tris = 0, glass = 0, chunks = 0;
     for (const [, c] of renderer.chunks) { if (c.count) { chunks++; tris += c.count / 3; } if (c.count2) glass += c.count2 / 3; }
