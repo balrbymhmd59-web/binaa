@@ -1,8 +1,9 @@
 // net.js — shared world + players over a WebSocket relay (Cloudflare Worker + Durable Object)
 // Leave SERVER_URL empty to play offline. Set it to wss://<worker-host>/ws when the relay is deployed.
 
-export const SERVER_URL = '';
+export const SERVER_URL = 'wss://binaa-relay.balrbymhmd59.workers.dev/ws';
 export const ROOM = 'binaa-main';
+export const WORLD_SEED = 20261231;   // every player generates the same terrain
 
 export class Net {
   constructor(opts) {
