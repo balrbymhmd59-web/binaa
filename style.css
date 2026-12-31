@@ -21,6 +21,11 @@ html,body{
 #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
 #hud > *{pointer-events:auto}
 
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#tags > div{
+  position:absolute;left:0;top:0;white-space:nowrap;font-size:11px;padding:3px 7px;border-radius:8px;
+  background:rgba(15,42,51,.72);color:#fff;transform:translate(-50%,-50%);
+}
 #crosshair{
   position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;
   pointer-events:none;
