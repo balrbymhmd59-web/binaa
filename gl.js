@@ -58,23 +58,25 @@ export function mul(out, a, b) {   // column-major: out = a * b
 const VS = `#version 300 es
 in vec3 aPos; in vec2 aUV; in float aLight;
 uniform mat4 uVP; uniform vec3 uCam; uniform float uNear; uniform float uFar;
+uniform vec3 uOff; uniform float uScale;
 out vec2 vUV; out float vLight; out float vFog;
 void main(){
   vUV = aUV; vLight = aLight;
-  float d = distance(aPos, uCam);
+  vec3 wp = aPos * uScale + uOff;
+  float d = distance(wp, uCam);
   vFog = clamp((d - uNear) / (uFar - uNear), 0.0, 1.0);
-  gl_Position = uVP * vec4(aPos, 1.0);
+  gl_Position = uVP * vec4(wp, 1.0);
 }`;
 
 const FS = `#version 300 es
 precision mediump float;
 in vec2 vUV; in float vLight; in float vFog;
-uniform sampler2D uTex; uniform float uAlpha; uniform vec3 uFog;
+uniform sampler2D uTex; uniform float uAlpha; uniform vec3 uFog; uniform vec3 uTint;
 out vec4 o;
 void main(){
   vec4 t = texture(uTex, vUV);
   if (t.a < 0.04) discard;
-  vec3 c = mix(t.rgb * vLight, uFog, vFog);
+  vec3 c = mix(t.rgb * vLight * uTint, uFog, vFog);
   o = vec4(c, t.a * uAlpha);
 }`;
 
@@ -121,6 +123,9 @@ export class Renderer {
     this.uTex = gl.getUniformLocation(this.prog, 'uTex');
     this.uAlpha = gl.getUniformLocation(this.prog, 'uAlpha');
     this.uFog = gl.getUniformLocation(this.prog, 'uFog');
+    this.uOff = gl.getUniformLocation(this.prog, 'uOff');
+    this.uScale = gl.getUniformLocation(this.prog, 'uScale');
+    this.uTint = gl.getUniformLocation(this.prog, 'uTint');
 
     // sky quad
     this.skyVao = gl.createVertexArray();
@@ -151,6 +156,40 @@ export class Renderer {
     this.lineOff = gl.getUniformLocation(this.lineProg, 'uOff');
     this.lineScale = gl.getUniformLocation(this.lineProg, 'uScale');
     this.lineColor = gl.getUniformLocation(this.lineProg, 'uColor');
+    gl.bindVertexArray(null);
+
+    // unit cube used for drawing other players (tinted white texture)
+    this.peerVao = gl.createVertexArray();
+    gl.bindVertexArray(this.peerVao);
+    const cubeV = [], cubeI = [];
+    const FACES_C = [
+      { n: [1,0,0],  s: 0.85, v: [[1,0,1],[1,0,0],[1,1,0],[1,1,1]] },
+      { n: [-1,0,0], s: 0.75, v: [[0,0,0],[0,0,1],[0,1,1],[0,1,0]] },
+      { n: [0,1,0],  s: 1.00, v: [[0,1,0],[0,1,1],[1,1,1],[1,1,0]] },
+      { n: [0,-1,0], s: 0.55, v: [[0,0,0],[1,0,0],[1,0,1],[0,0,1]] },
+      { n: [0,0,1],  s: 0.90, v: [[0,0,1],[1,0,1],[1,1,1],[0,1,1]] },
+      { n: [0,0,-1], s: 0.70, v: [[0,0,0],[0,1,0],[1,1,0],[1,0,0]] },
+    ];
+    for (const f of FACES_C) {
+      const base = cubeV.length / 6;
+      for (let k = 0; k < 4; k++) {
+        cubeV.push(f.v[k][0], f.v[k][1], f.v[k][2], 0.62, 0.94, f.s);
+      }
+      cubeI.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    const cubeBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, cubeBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cubeV), gl.STATIC_DRAW);
+    const cubeIdx = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, cubeIdx);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(cubeI), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(this.aPos);
+    gl.enableVertexAttribArray(this.aUV);
+    gl.enableVertexAttribArray(this.aLight);
+    gl.vertexAttribPointer(this.aPos, 3, gl.FLOAT, false, 24, 0);
+    gl.vertexAttribPointer(this.aUV, 2, gl.FLOAT, false, 24, 12);
+    gl.vertexAttribPointer(this.aLight, 1, gl.FLOAT, false, 24, 20);
+    this.peerCount = cubeI.length;
     gl.bindVertexArray(null);
 
     this.fogColor = [0.78, 0.89, 0.96];
@@ -237,7 +276,7 @@ export class Renderer {
     }
   }
 
-  render(cam, highlight) {
+  render(cam, highlight, peers) {
     const gl = this.gl;
     gl.clearColor(this.fogColor[0], this.fogColor[1], this.fogColor[2], 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -271,6 +310,9 @@ export class Renderer {
     gl.enableVertexAttribArray(this.aPos);
     gl.enableVertexAttribArray(this.aUV);
     gl.enableVertexAttribArray(this.aLight);
+    gl.uniform3f(this.uOff, 0, 0, 0);
+    gl.uniform1f(this.uScale, 1);
+    gl.uniform3f(this.uTint, 1, 1, 1);
 
     // opaque
     gl.disable(gl.BLEND);
@@ -286,6 +328,26 @@ export class Renderer {
     for (const [, c] of this.chunks) this.drawGlassBuffers(c);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
+
+    // other players
+    if (peers && peers.length) {
+      gl.bindVertexArray(this.peerVao);
+      gl.uniform1f(this.uAlpha, 1.0);
+      for (const p of peers) {
+        if (p.y < -900) continue;
+        gl.uniform3f(this.uTint, p.c[0], p.c[1], p.c[2]);
+        gl.uniform3f(this.uOff, p.x - 0.3, p.y, p.z - 0.3);
+        gl.uniform1f(this.uScale, 0.6);
+        gl.drawElements(gl.TRIANGLES, this.peerCount, gl.UNSIGNED_INT, 0);
+        gl.uniform3f(this.uOff, p.x - 0.22, p.y + 1.4, p.z - 0.22);
+        gl.uniform1f(this.uScale, 0.44);
+        gl.drawElements(gl.TRIANGLES, this.peerCount, gl.UNSIGNED_INT, 0);
+      }
+      gl.uniform3f(this.uTint, 1, 1, 1);
+      gl.bindVertexArray(null);
+      gl.uniform3f(this.uOff, 0, 0, 0);
+      gl.uniform1f(this.uScale, 1);
+    }
 
     // block highlight
     if (highlight) {
