@@ -18,6 +18,7 @@ export class Net {
     this.ws = null;
     this.tries = 0;
     this.ready = false;
+    this.rx = {};
   }
 
   get enabled() { return !!this.url; }
@@ -48,9 +49,11 @@ export class Net {
     ws.onmessage = (ev) => {
       let m;
       try { m = JSON.parse(ev.data); } catch (e) { return; }
+      this.rx[m.t] = (this.rx[m.t] || 0) + 1;
       if (m.t === 'hello') {
         this.id = m.id;
         this.ready = true;
+        this.send({ t: 'n', name: this.name || 'لاعب' });
         for (const e of (m.edits || [])) this.onEdit(e[0], e[1], true);
         this.peers.clear();
         for (const p of (m.peers || [])) this.peers.set(p.id, { name: p.name, x: 0, y: -999, z: 0, r: 0 });
