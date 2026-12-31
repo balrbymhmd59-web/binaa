@@ -2,6 +2,7 @@
 import { World, buildAtlas, BLOCKS, HOTBAR, WX, WY, WZ, CS, CX, CZ, AIR, GRID } from './world.js';
 import { meshChunk } from './mesh.js';
 import { Renderer } from './gl.js';
+import { Net, SERVER_URL, ROOM } from './net.js';
 
 const SAVE_KEY = 'binaa.save.v1';
 
@@ -183,6 +184,7 @@ function doBreak() {
   const id = world.get(hit.x, hit.y, hit.z);
   if (id === AIR) return;
   world.set(hit.x, hit.y, hit.z, AIR);
+  if (net && net.ready) net.sendEdit(world.idx(hit.x, hit.y, hit.z), AIR);
   blip(190, 0.09, 'square', 0.035);
   scheduleSave();
 }
@@ -199,6 +201,7 @@ function doPlace() {
   const pz0 = player.z - PW, pz1 = player.z + PW;
   if (x + 1 > px0 && x < px1 && y + 1 > py0 && y < py1 && z + 1 > pz0 && z < pz1) return;
   world.set(x, y, z, sel);
+  if (net && net.ready) net.sendEdit(world.idx(x, y, z), sel);
   blip(520, 0.07, 'triangle', 0.05);
   scheduleSave();
 }
@@ -358,6 +361,42 @@ function toggleFly() {
 
 /* ---------------- loop ---------------- */
 let last = 0, acc = 0, frames = 0, fpsTime = 0, fps = 0;
+let net = null, netPeers = [], posTimer = 0;
+
+const PEER_COLORS = [[0.85,0.35,0.30],[0.30,0.55,0.85],[0.90,0.70,0.25],[0.45,0.75,0.45],[0.65,0.45,0.80]];
+
+function idxToXYZ(i) {
+  const x = i % WX;
+  const z = Math.floor(i / WX) % WZ;
+  const y = Math.floor(i / (WX * WZ));
+  return [x, y, z];
+}
+
+function setupNet() {
+  net = new Net({
+    url: SERVER_URL, room: ROOM,
+    onEdit: (i, b) => {
+      const [x, y, z] = idxToXYZ(i);
+      world.set(x, y, z, b, true);
+    },
+    onPeers: (peers) => {
+      netPeers = [];
+      let k = 0;
+      for (const [, p] of peers) {
+        netPeers.push({ x: p.x, y: p.y, z: p.z, c: PEER_COLORS[k++ % PEER_COLORS.length] });
+      }
+      const st = $('statusText');
+      if (peers.size > 0 && st) st.textContent = BLOCKS[sel].name + ' · ' + (peers.size + 1) + ' لاعبين';
+    },
+    onStatus: (s) => {
+      const chip = $('status');
+      if (!chip) return;
+      chip.classList.toggle('on', s === 'online');
+      if (s === 'offline') $('statusText').textContent = 'لوحدك';
+    },
+  });
+  net.connect(localStorage.getItem('binaa.name') || 'لاعب');
+}
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -425,10 +464,15 @@ function frame(now) {
 
   const hit = raycast();
   const highlight = hit ? [hit.x, hit.y, hit.z] : null;
+  if (net && net.ready) {
+    posTimer += dt;
+    if (posTimer > 0.12) { posTimer = 0; net.sendPos(player.x, player.y, player.z, player.yaw); }
+  }
+
   renderer.render({
     x: player.x, y: player.y + EYE, z: player.z,
     yaw: player.yaw, pitch: player.pitch, fov: 72,
-  }, highlight);
+  }, highlight, netPeers);
 
   frames++;
   fpsTime += dt;
@@ -504,6 +548,7 @@ function init() {
 }
 
 init();
+try { setupNet(); } catch (e) { /* offline is fine */ }
 
 // expose for testing
 window.__binaa = {
