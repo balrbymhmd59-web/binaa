@@ -2,7 +2,7 @@
 import { World, buildAtlas, BLOCKS, HOTBAR, WX, WY, WZ, CS, CX, CZ, AIR, GRID } from './world.js';
 import { meshChunk } from './mesh.js';
 import { Renderer } from './gl.js';
-import { Net, SERVER_URL, ROOM } from './net.js';
+import { Net, SERVER_URL, ROOM, WORLD_SEED } from './net.js';
 
 const SAVE_KEY = 'binaa.save.v1';
 
@@ -48,6 +48,26 @@ function scheduleSave() {
 window.addEventListener('pagehide', saveNow);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
 
+function updateTags() {
+  const wrap = $('tags');
+  if (!wrap) return;
+  while (wrap.children.length < netPeers.length) wrap.appendChild(document.createElement('div'));
+  while (wrap.children.length > netPeers.length) wrap.lastChild.remove();
+  const vp = renderer.vp, W = window.innerWidth, H = window.innerHeight;
+  netPeers.forEach((p, i) => {
+    const el = wrap.children[i];
+    if (p.y < -900) { el.style.display = 'none'; return; }
+    const x = p.x, y = p.y + 2.15, z = p.z;
+    const cx = vp[0] * x + vp[4] * y + vp[8] * z + vp[12];
+    const cy = vp[1] * x + vp[5] * y + vp[9] * z + vp[13];
+    const cw = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
+    if (cw <= 0.05) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.textContent = p.name;
+    el.style.transform = 'translate(' + ((cx / cw * 0.5 + 0.5) * W).toFixed(1) + 'px,' + ((1 - (cy / cw * 0.5 + 0.5)) * H).toFixed(1) + 'px) translate(-50%,-50%)';
+  });
+}
+
 /* ---------------- boot ---------------- */
 function buildWorld(seed, saved) {
   world = new World(seed);
@@ -82,7 +102,7 @@ function buildWorld(seed, saved) {
 
 function newWorld() {
   try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-  const seed = (Math.random() * 1e9) | 0;
+  const seed = SERVER_URL ? WORLD_SEED : (Math.random() * 1e9) | 0;
   const t = $('loading'); t.classList.remove('hidden');
   setTimeout(() => {
     buildWorld(seed, null);
@@ -383,7 +403,7 @@ function setupNet() {
       netPeers = [];
       let k = 0;
       for (const [, p] of peers) {
-        netPeers.push({ x: p.x, y: p.y, z: p.z, c: PEER_COLORS[k++ % PEER_COLORS.length] });
+        netPeers.push({ x: p.x, y: p.y, z: p.z, name: p.name || 'لاعب', c: PEER_COLORS[k++ % PEER_COLORS.length] });
       }
       const st = $('statusText');
       if (peers.size > 0 && st) st.textContent = BLOCKS[sel].name + ' · ' + (peers.size + 1) + ' لاعبين';
@@ -396,6 +416,7 @@ function setupNet() {
     },
   });
   net.connect(localStorage.getItem('binaa.name') || 'لاعب');
+  setInterval(() => { if (net && net.ready) net.sendPos(player.x, player.y, player.z, player.yaw); }, 400);
 }
 
 function frame(now) {
@@ -473,6 +494,7 @@ function frame(now) {
     x: player.x, y: player.y + EYE, z: player.z,
     yaw: player.yaw, pitch: player.pitch, fov: 72,
   }, highlight, netPeers);
+  updateTags();
 
   frames++;
   fpsTime += dt;
@@ -503,8 +525,12 @@ function init() {
   }
   renderer.setAtlas(atlas.canvas);
 
-  const saved = loadSave();
-  const seed = saved && saved.seed ? saved.seed : (Math.random() * 1e9) | 0;
+  let saved = loadSave();
+  let seed = saved && saved.seed ? saved.seed : (Math.random() * 1e9) | 0;
+  if (SERVER_URL) {
+    seed = WORLD_SEED;
+    if (saved && saved.seed !== WORLD_SEED) { saved = null; try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+  }
   buildWorld(seed, saved);
   buildHotbar();
   $('statusText').textContent = BLOCKS[sel].name;
