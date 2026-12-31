@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#87c9ee">
+<meta name="mobile-web-app-capable" content="yes">
+<title>بِنّاء</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="crosshair"></div>
+
+  <div id="topbar">
+    <button id="menuBtn" class="chip" aria-label="القائمة">☰</button>
+    <div id="status" class="chip small"><span id="statusText">جاهز</span></div>
+    <button id="flyBtn" class="chip" aria-label="طيران">✈</button>
+  </div>
+
+  <div id="joystick"><div id="stick"></div></div>
+
+  <div id="actions">
+    <button id="jumpBtn" class="round mid" aria-label="قفز">⤒</button>
+    <button id="breakBtn" class="round big break" aria-label="اكسر">⛏</button>
+    <button id="placeBtn" class="round big place" aria-label="ابنِ">▣</button>
+  </div>
+
+  <div id="hotbar" role="toolbar" aria-label="أنواع المكعبات"></div>
+</div>
+
+<div id="start" class="overlay">
+  <div class="card">
+    <h1>بِنّاء</h1>
+    <p class="lead">عالم مكعبات تفتحه من اللينك على طول، من غير تحميل ولا حساب. امشي، بص حواليك، اكسر وابنِ، والعالم بيفضل زي ما سيبته.</p>
+    <button id="playBtn" class="primary">ابدأ اللعب</button>
+    <div class="hint">
+      <div><b>الشمال</b> عصاية تمشي بيها</div>
+      <div><b>اليمين</b> تسحب صباعك تبص حوالين</div>
+      <div><b>⛏ / ▣</b> تكسر وتبني اللي في النص</div>
+    </div>
+    <button id="resetBtn" class="link">عالم جديد من الأول</button>
+  </div>
+</div>
+
+<div id="menu" class="overlay hidden">
+  <div class="card">
+    <h2>القائمة</h2>
+    <button id="resumeBtn" class="primary">كمّل لعب</button>
+    <button id="menuFlyBtn" class="ghost">الطيران: مقفول</button>
+    <button id="menuResetBtn" class="ghost danger">عالم جديد من الأول</button>
+    <div class="meta" id="menuMeta"></div>
+    <button id="closeMenuBtn" class="link">رجوع</button>
+  </div>
+</div>
+
+<div id="toast" class="hidden"></div>
+<div id="loading" class="overlay"><div class="card"><p class="lead">بنجهّز العالم…</p></div></div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
